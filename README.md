@@ -5,7 +5,9 @@ einfach im Browser öffnen.
 
 ## `index.html` — Währungsrechner DKK ↔ EUR
 
-Umrechnung in beide Richtungen zum festen EZB-Leitkurs (1 DKK = 0,13408 EUR).
+Umrechnung in beide Richtungen mit aktuellem EZB-Kurs (über frankfurter.app) und einem
+Preis-Scanner, der Preise per Kamera erkennt. Ohne Internet gilt ein fester Referenzkurs,
+der Scanner braucht eine Verbindung.
 
 ## `gewinnspiel.html` — Tic-Tac-Toe-Gewinnspiel
 
