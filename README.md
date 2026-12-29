@@ -7,6 +7,29 @@ einfach im Browser öffnen.
 
 Umrechnung in beide Richtungen zum festen EZB-Leitkurs (1 DKK = 0,13408 EUR).
 
+## `gewinnspiel.html` — Tic-Tac-Toe-Gewinnspiel
+
+Für ein Tablet am Stand, im Laden oder auf dem Fest: Wer den Computer schlägt, bekommt
+ein Los, und unter allen Losen werden die Preise ausgelost.
+
+1. **Verwaltung** (unten auf der Startseite) öffnen und beim ersten Mal eine PIN festlegen.
+2. Preise, Veranstalter und letzten Teilnahmetag eintragen, Teilnahmebedingungen prüfen.
+   Der mitgelieferte Text ist nur eine Vorlage und keine Rechtsberatung.
+3. Probelauf machen, danach „Lostopf und Auslosung löschen“.
+4. Nach Teilnahmeschluss in der Verwaltung auslosen. Nicht erreichbare Gewinner lassen
+   sich mit „Neu ziehen“ ersetzen.
+
+Gut zu wissen:
+
+- Der Computer macht absichtlich Fehler, sonst wäre er nicht zu schlagen. Wie oft, regelt
+  die Stärke; die Verwaltung zeigt die daraus berechnete Gewinnchance an.
+- Pro E-Mail-Adresse gibt es ein Los. Geprüft wird nur auf diesem Gerät.
+- Alle Daten liegen nur im Browser dieses Geräts. Regelmäßig als CSV sichern: Safari kann
+  Daten von Webseiten löschen, die länger nicht benutzt wurden.
+- Die PIN hält Neugierige fern, ist aber kein echter Schutz. Für ein öffentliches
+  Online-Gewinnspiel braucht es einen Server.
+- Nach 90 Sekunden ohne Eingabe springt das Spiel zurück zum Start.
+
 ## `diktat.html` — Diktat
 
 Sprechen, und der Text entsteht automatisch mit.

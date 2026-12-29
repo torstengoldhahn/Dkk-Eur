@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tic-Tac-Toe-Gewinnspiel</title>
+<meta name="theme-color" content="#f6c3d0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gewinnspiel">
+<link rel="icon" href="gewinnspiel-icon.png">
+<link rel="apple-touch-icon" href="gewinnspiel-icon.png">
+<style>
+  :root {
+    color-scheme: light;
+    --los: #f6c3d0;        /* rosa Lospapier */
+    --los-tief: #eba5b8;
+    --papier: #fffafb;
+    --tinte: #20204d;
+    --tinte-leise: #5c5679;
+    --rot: #c81e42;
+    --gelb: #ffd447;
+    --linie: #d9c3cd;
+    --rund: 14px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--los); -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column;
+    color: var(--tinte); background: var(--los);
+    font: 17px/1.5 ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(2.2rem, 8.5vw, 4rem); line-height: 1.03; font-weight: 900; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; }
+  h2 { font-size: 1.35rem; line-height: 1.2; font-weight: 800; }
+  main { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 24px 20px; display: flex; flex-direction: column; justify-content: center; }
+  main.breit { max-width: 860px; justify-content: flex-start; }
+  .ansicht { display: flex; flex-direction: column; gap: 22px; }
+  .leise { color: var(--tinte-leise); }
+  .klein { font-size: .9rem; }
+  .fehler { color: var(--rot); font-weight: 700; }
+
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--tinte); outline-offset: 3px; }
+  .knopf { min-height: 48px; padding: 10px 20px; border-radius: 999px; border: 2px solid var(--tinte); background: transparent; font-weight: 700; }
+  .knopf:hover { background: rgba(32,32,77,.08); }
+  .knopf.haupt { background: var(--tinte); color: #fff; }
+  .knopf.haupt:hover { background: #33336b; }
+  .knopf.gross { min-height: 64px; font-size: 1.25rem; padding: 14px 34px; }
+  .knopf:disabled { opacity: .45; cursor: not-allowed; }
+  .text { background: none; border: 0; padding: 10px 6px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+  .reihe { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+  .hinweis { background: var(--gelb); padding: 10px 20px; text-align: center; font-weight: 600; }
+
+  /* Losabschnitt: Perforation trennt Stamm und Kontrollabschnitt */
+  .los { background: var(--papier); border-radius: var(--rund); padding: 24px; }
+  .los .abriss { position: relative; border-top: 3px dotted var(--los-tief); margin: 22px -24px; }
+  .los .abriss::before, .los .abriss::after { content: ""; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: var(--los); }
+  .los .abriss::before { left: -12px; } .los .abriss::after { right: -12px; }
+  .preise { list-style: none; margin: 14px 0 0; padding: 0; }
+  .preise li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; font-weight: 700; overflow-wrap: anywhere; }
+  .preise li + li { border-top: 1px solid var(--linie); }
+  .preise span:last-child { color: var(--tinte-leise); font-weight: 500; white-space: nowrap; }
+
+  #v-spiel { width: min(100%, max(58vh, 280px)); align-self: center; }
+  .stand { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .versuche { display: flex; gap: 8px; }
+  .versuche i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--tinte); }
+  .versuche i.weg { background: var(--tinte); }
+  #status { font-size: 1.6rem; font-weight: 800; line-height: 1.2; min-height: 2.4em; display: flex; align-items: flex-end; }
+  #brett { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+  .feld { aspect-ratio: 1; min-width: 0; padding: 18%; border: 0; border-radius: var(--rund); background: var(--papier); }
+  .feld:not([aria-disabled=true]):hover { background: #fff; box-shadow: inset 0 0 0 4px var(--los-tief); }
+  .feld[aria-disabled=true] { cursor: default; }
+  .feld svg { display: block; width: 100%; height: 100%; fill: none; stroke-width: 17; stroke-linecap: round; overflow: visible; }
+  .feld .x { stroke: var(--tinte); } .feld .o { stroke: var(--rot); }
+  .feld path, .feld circle { stroke-dasharray: 260; }
+  .feld .neu path, .feld .neu circle { animation: zeichnen .35s ease-out; }
+  .feld.linie { background: var(--gelb); }
+  @keyframes zeichnen { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  .fuss-spiel { min-height: 64px; display: flex; justify-content: center; }
+
+  label.zeile { display: block; font-weight: 700; }
+  label.zeile > small { display: block; font-weight: 400; color: var(--tinte-leise); }
+  input:not([type=checkbox]), select, textarea { display: block; width: 100%; min-height: 48px; margin-top: 5px; padding: 10px 13px; border: 2px solid var(--linie); border-radius: 10px; background: #fff; font-weight: 400; }
+  input:focus, select:focus, textarea:focus { border-color: var(--tinte); outline: 0; box-shadow: 0 0 0 2px var(--tinte); }
+  textarea { min-height: 220px; resize: vertical; }
+  .haken { display: flex; gap: 12px; align-items: flex-start; }
+  .haken input { width: 24px; height: 24px; margin: 1px 0 0; flex: none; accent-color: var(--tinte); }
+  form { display: grid; gap: 16px; }
+  .nummer { font-size: clamp(3rem, 16vw, 5.5rem); line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--rot); }
+
+  footer { padding: 6px 20px 12px; display: flex; justify-content: center; gap: 20px; font-size: .9rem; }
+
+  .kasten { background: var(--papier); border-radius: var(--rund); padding: 20px; display: grid; gap: 16px; min-width: 0; }
+  .kopf { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .zwei { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: end; }
+  .preiszeile { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto; gap: 8px; align-items: end; }
+  @media (max-width: 520px) { .preiszeile { grid-template-columns: 84px 1fr; } .preiszeile > :first-child { grid-column: 1 / -1; } .preiszeile > button { justify-self: end; } }
+  .tabelle { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--linie); vertical-align: middle; }
+  th { font-size: .9rem; color: var(--tinte-leise); }
+  td:first-child { font-variant-numeric: tabular-nums; }
+  td:last-child, th:last-child { text-align: right; padding-right: 0; }
+
+  dialog { border: 0; border-radius: var(--rund); padding: 24px; width: min(560px, calc(100vw - 32px)); max-height: 85vh; color: var(--tinte); background: var(--papier); }
+  dialog::backdrop { background: rgba(32,32,77,.55); }
+  dialog .inhalt { white-space: pre-wrap; margin: 14px 0 20px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="hinweis" id="hinweis" hidden></div>
+<main id="main">
+
+  <section class="ansicht" id="v-start">
+    <h1 id="titel" tabindex="-1"></h1>
+    <p id="regel" style="font-size:1.2rem"></p>
+    <div class="los" id="preiskasten">
+      <h2>Das gibt es zu gewinnen</h2>
+      <ul class="preise" id="preisliste"></ul>
+      <div class="abriss"></div>
+      <p id="schluss"></p>
+    </div>
+    <div><button class="knopf haupt gross" id="b-start">Jetzt spielen</button></div>
+  </section>
+
+  <section class="ansicht" id="v-spiel" hidden>
+    <div class="stand">
+      <strong id="spielnr"></strong>
+      <span class="versuche" id="versuche" aria-hidden="true"></span>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="brett" role="group" aria-label="Spielfeld"></div>
+    <div class="fuss-spiel" id="fuss-spiel"></div>
+  </section>
+
+  <section class="ansicht" id="v-gewonnen" hidden>
+    <h1 tabindex="-1">Gewonnen!</h1>
+    <p style="font-size:1.2rem">Damit hast du dir ein Los verdient. Trag dich ein, dann nimmst du an der Auslosung teil.</p>
+    <form class="los" id="f-los" novalidate autocomplete="off">
+      <label class="zeile">Name<input id="e-name" maxlength="80" autocomplete="off"></label>
+      <label class="zeile">E-Mail<small>Nur, um dich bei einem Gewinn zu erreichen. Ein Los pro Adresse.</small>
+        <input id="e-mail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="160" autocomplete="off"></label>
+      <div class="haken"><input type="checkbox" id="e-ok"><label for="e-ok">Ich akzeptiere die Teilnahmebedingungen und habe die Hinweise zum Datenschutz gelesen.</label></div>
+      <div><button type="button" class="text klein" data-bedingungen>Bedingungen und Datenschutz lesen</button></div>
+      <p class="fehler" id="e-fehler" role="alert" hidden></p>
+      <div class="reihe">
+        <button class="knopf haupt">Los einwerfen</button>
+        <button type="button" class="text" data-heim>Ohne Los beenden</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="ansicht" id="v-fertig" hidden>
+    <h1 tabindex="-1">Dein Los ist im Topf</h1>
+    <div class="los">
+      <p id="fertig-name"></p>
+      <div class="abriss"></div>
+      <p>Losnummer</p>
+      <p class="nummer" id="fertig-nr"></p>
+    </div>
+    <p id="fertig-text"></p>
+    <div><button class="knopf haupt gross" data-heim>Fertig</button></div>
+  </section>
+
+  <section class="ansicht" id="v-admin" hidden>
+    <div class="kopf"><h1 tabindex="-1" style="font-size:2.2rem">Verwaltung</h1><button class="knopf haupt" data-heim>Zum Spiel</button></div>
+
+    <div class="kasten">
+      <div class="kopf"><h2>Auslosung</h2><button class="knopf" id="b-alle">Alle offenen Preise auslosen</button></div>
+      <p id="ziehung-info"></p>
+      <div class="tabelle" id="ziehung"></div>
+    </div>
+
+    <div class="kasten">
+      <div class="kopf"><h2 id="topf-titel"></h2><button class="knopf" id="b-csv">Als CSV sichern</button></div>
+      <div class="tabelle" id="topf"></div>
+      <p class="klein leise">Die Daten liegen nur in diesem Browser auf diesem Gerät. Sichere sie regelmäßig als CSV.</p>
+      <div><button class="text fehler" id="b-leeren">Lostopf und Auslosung löschen</button></div>
+    </div>
+
+    <div class="kasten">
+      <h2>Preise</h2>
+      <div id="preis-edit" style="display:grid;gap:12px"></div>
+      <div><button class="knopf" id="b-preis">Preis hinzufügen</button></div>
+    </div>
+
+    <div class="kasten">
+      <h2>Einstellungen</h2>
+      <p class="klein leise">Änderungen werden sofort gespeichert.</p>
+      <label class="zeile">Titel<input id="s-titel" maxlength="80"></label>
+      <label class="zeile">Veranstalter mit Anschrift und Kontakt<small>Erscheint in den Teilnahmebedingungen.</small><input id="s-veranstalter" maxlength="300"></label>
+      <div class="zwei">
+        <label class="zeile">Letzter Teilnahmetag<input id="s-ende" type="date"></label>
+        <label class="zeile">Spiele pro Person<select id="s-spiele"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+        <label class="zeile">Stärke des Computers<select id="s-stufe"><option value="leicht">Leicht</option><option value="mittel">Mittel</option><option value="schwer">Schwer</option></select></label>
+      </div>
+      <p class="klein" id="chance"></p>
+      <label class="zeile">Teilnahmebedingungen und Datenschutz<small>{Veranstalter}, {Ende} und {Preise} werden automatisch ersetzt. Bitte vor dem Start prüfen und anpassen.</small><textarea id="s-text"></textarea></label>
+      <div><button class="knopf" id="b-pin">PIN ändern</button></div>
+    </div>
+  </section>
+</main>
+<footer id="fuss">
+  <button class="text" data-bedingungen>Teilnahmebedingungen</button>
+  <button class="text" id="b-admin">Verwaltung</button>
+</footer>
+
+<dialog id="d-text" aria-labelledby="d-text-t"><h2 id="d-text-t">Teilnahmebedingungen und Datenschutz</h2><div class="inhalt" id="bedingungen"></div><button class="knopf haupt" data-zu>Schließen</button></dialog>
+<dialog id="d-frage" aria-labelledby="d-frage-t"><form id="f-frage" novalidate>
+  <h2 id="d-frage-t"></h2><p id="d-frage-p"></p>
+  <input id="d-pin" type="password" inputmode="numeric" autocomplete="off" aria-labelledby="d-frage-t">
+  <p class="fehler" id="d-fehler" role="alert" hidden></p>
+  <div class="reihe"><button class="knopf haupt" id="d-ja"></button><button type="button" class="text" data-zu>Abbrechen</button></div>
+</form></dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), props); e.append(...kinder); return e; };
+
+/* ---------- Speicher ---------- */
+const SCHLUESSEL = "ttt-gewinnspiel-v1";
+const STANDARDTEXT = `Veranstalter: {Veranstalter}
+
+Teilnahme: Die Teilnahme ist kostenlos und nicht an einen Kauf gebunden. Teilnehmen darf, wer mindestens 18 Jahre alt ist. Letzter Teilnahmetag: {Ende}.
+
+Ablauf: Wer den Computer im Tic-Tac-Toe schlägt, erhält ein Los. Pro Person ist ein Los möglich. Unter allen Losen werden die Preise nach Teilnahmeschluss per Zufall ausgelost.
+
+Preise: {Preise}. Eine Barauszahlung ist nicht möglich.
+
+Benachrichtigung: Gewinnerinnen und Gewinner werden per E-Mail benachrichtigt.
+
+Datenschutz: Name und E-Mail-Adresse werden nur zur Durchführung des Gewinnspiels auf diesem Gerät gespeichert und danach gelöscht. Auskunft, Berichtigung oder Löschung könnt ihr jederzeit beim Veranstalter verlangen.`;
+const leer = () => ({ titel: "Schlag den Computer!", veranstalter: "", ende: "", spiele: 3, stufe: "mittel", text: STANDARDTEXT, pin: "", preise: [], lose: [], naechste: 1, gewinne: [] });
+let daten = leer(), speicherOk = true;
+
+function laden() {
+  try { daten = { ...leer(), ...JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}") }; }
+  catch { speicherOk = false; }
+}
+function speichern() {
+  try { localStorage.setItem(SCHLUESSEL, JSON.stringify(daten)); speicherOk = true; }
+  catch { speicherOk = false; }
+  hinweisZeigen();
+  return speicherOk;
+}
+
+/* ---------- Zufall ---------- */
+// Gleichverteilt: Werte über dem größten Vielfachen von n werden verworfen.
+function zufall(n) {
+  const grenze = Math.floor(2 ** 32 / n) * n, a = new Uint32Array(1);
+  do crypto.getRandomValues(a); while (a[0] >= grenze);
+  return a[0] % n;
+}
+const waehle = liste => liste[zufall(liste.length)];
+
+/* ---------- Spiellogik ("X" = Mensch, "O" = Computer) ---------- */
+const LINIEN = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const FEHLER = { leicht: .6, mittel: .35, schwer: .15 }; // Anteil zufälliger Computerzüge
+const frei = b => b.flatMap((f, i) => f ? [] : [i]);
+const mit = (b, i, s) => { const n = b.slice(); n[i] = s; return n; };
+const gewinnlinie = b => LINIEN.find(([a, c, d]) => b[a] && b[a] === b[c] && b[a] === b[d]);
+
+const wertCache = new Map();
+// Bewertung aus Sicht des Computers; schnelle Siege und späte Niederlagen zählen mehr.
+function wert(b, dran) {
+  const k = b.map(f => f || "-").join("") + dran;
+  if (wertCache.has(k)) return wertCache.get(k);
+  const l = gewinnlinie(b), f = frei(b);
+  let w;
+  if (l) w = (b[l[0]] === "O" ? 1 : -1) * (1 + f.length);
+  else if (!f.length) w = 0;
+  else {
+    const werte = f.map(i => wert(mit(b, i, dran), dran === "O" ? "X" : "O"));
+    w = dran === "O" ? Math.max(...werte) : Math.min(...werte);
+  }
+  wertCache.set(k, w);
+  return w;
+}
+function besteZuege(b) {
+  const z = frei(b).map(i => [i, wert(mit(b, i, "O"), "X")]), max = Math.max(...z.map(e => e[1]));
+  return z.filter(e => e[1] === max).map(e => e[0]);
+}
+const computerzug = (b, stufe) => waehle(zufall(1000) < FEHLER[stufe] * 1000 ? frei(b) : besteZuege(b));
+
+// Siegchance pro Spiel, wenn der Mensch immer den aussichtsreichsten Zug wählt.
+function siegchance(stufe) {
+  const e = FEHLER[stufe], cache = new Map(), schnitt = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const p = (b, dran) => {
+    const k = b.map(f => f || "-").join("") + dran;
+    if (cache.has(k)) return cache.get(k);
+    const l = gewinnlinie(b), f = frei(b);
+    let r;
+    if (l) r = b[l[0]] === "X" ? 1 : 0;
+    else if (!f.length) r = 0;
+    else if (dran === "X") r = Math.max(...f.map(i => p(mit(b, i, "X"), "O")));
+    else {
+      const nach = i => p(mit(b, i, "O"), "X");
+      r = e * schnitt(f.map(nach)) + (1 - e) * schnitt(besteZuege(b).map(nach));
+    }
+    cache.set(k, r);
+    return r;
+  };
+  return p(Array(9).fill(""), "X");
+}
+
+/* ---------- Ansichten ---------- */
+let ansicht = "start";
+function zeige(name) {
+  ansicht = name;
+  for (const v of ["start", "spiel", "gewonnen", "fertig", "admin"]) $("v-" + v).hidden = v !== name;
+  $("main").classList.toggle("breit", name === "admin");
+  $("fuss").hidden = name !== "start";
+  hinweisZeigen();
+  scrollTo(0, 0);
+  const h = $("v-" + name).querySelector("h1");
+  if (h) { h.style.outline = "none"; h.focus({ preventScroll: true }); }
+}
+function hinweisZeigen() {
+  const fehlt = [!daten.veranstalter.trim() && "Veranstalter", !gueltigePreise().length && "Preise", !daten.ende && "letzter Teilnahmetag"].filter(Boolean);
+  let t = "";
+  if (!speicherOk) t = "Dieser Browser speichert keine Daten. Lose gehen beim Schließen verloren.";
+  else if (fehlt.length && (ansicht === "start" || ansicht === "admin")) t = "Noch nicht startklar. In der Verwaltung fehlt: " + fehlt.join(", ") + ".";
+  $("hinweis").textContent = t; $("hinweis").hidden = !t;
+}
+const gueltigePreise = () => daten.preise.filter(p => p.name.trim());
+const datum = iso => iso ? new Date(iso + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }) : "";
+const vorbei = () => !!daten.ende && new Date() > new Date(daten.ende + "T23:59:59.999");
+const geschlossen = () => vorbei() || daten.gewinne.length > 0;
+
+function heim() {
+  runde++; // laufende Computerzüge verwerfen
+  laden();
+  $("f-los").reset(); $("e-fehler").hidden = true; $("fertig-name").textContent = "";
+  $("titel").textContent = daten.titel || leer().titel;
+  document.title = daten.titel || "Tic-Tac-Toe-Gewinnspiel";
+  const zu = geschlossen();
+  $("regel").textContent = zu ? "Das Gewinnspiel ist beendet. Danke fürs Mitspielen!"
+    : `Du hast ${daten.spiele === 1 ? "ein Spiel" : daten.spiele + " Spiele"}. Gewinnst du ${daten.spiele === 1 ? "es" : "eins davon"}, kommt dein Los in den Topf.`;
+  $("b-start").hidden = zu;
+  const preise = gueltigePreise();
+  $("preiskasten").hidden = !preise.length;
+  $("preisliste").replaceChildren(...preise.map(p => el("li", {}, el("span", { textContent: p.name }), el("span", { textContent: p.anzahl > 1 ? p.anzahl + " Stück" : "" }))));
+  $("schluss").textContent = daten.ende ? `Mitmachen bis ${datum(daten.ende)}` : "Teilnahme kostenlos";
+  zeige("start");
+}
+
+/* ---------- Spiel ---------- */
+let runde = 0, brett = [], nr = 0, aktiv = false;
+const ZEICHEN = { X: '<svg class="x" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 10 90 90"/><path d="M90 10 10 90"/></svg>', O: '<svg class="o" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41"/></svg>' };
+const felder = Array.from({ length: 9 }, (_, i) => {
+  const b = el("button", { type: "button", className: "feld" });
+  b.addEventListener("click", () => ziehen(i));
+  $("brett").append(b);
+  return b;
+});
+function feldZeigen(i, neu) {
+  const s = brett[i], b = felder[i];
+  b.innerHTML = s ? ZEICHEN[s] : "";
+  if (neu) b.firstChild.classList.add("neu");
+  b.setAttribute("aria-label", `Reihe ${Math.floor(i / 3) + 1}, Spalte ${i % 3 + 1}: ${s === "X" ? "du" : s === "O" ? "Computer" : "frei"}`);
+}
+const sperren = () => felder.forEach((f, i) => f.setAttribute("aria-disabled", !aktiv || !!brett[i]));
+
+function neueRunde() { nr = 0; neuesSpiel(); }
+function neuesSpiel() {
+  runde++; nr++;
+  brett = Array(9).fill(""); aktiv = true;
+  felder.forEach((f, i) => { f.classList.remove("linie"); feldZeigen(i); });
+  sperren();
+  $("spielnr").textContent = `Spiel ${nr} von ${daten.spiele}`;
+  $("versuche").replaceChildren(...Array.from({ length: daten.spiele }, (_, i) => el("i", { className: i < nr - 1 ? "weg" : "" })));
+  $("status").textContent = "Du beginnst. Tippe auf ein Feld.";
+  $("fuss-spiel").replaceChildren();
+  if (ansicht !== "spiel") zeige("spiel");
+}
+function setzen(i, s) { brett[i] = s; feldZeigen(i, true); return pruefen(); }
+function ziehen(i) {
+  if (!aktiv || brett[i]) return;
+  aktiv = false;
+  const ende = setzen(i, "X"); sperren();
+  if (ende) return;
+  $("status").textContent = "Der Computer ist dran …";
+  const r = runde;
+  setTimeout(() => {
+    if (r !== runde) return;
+    const ende = setzen(computerzug(brett, daten.stufe), "O");
+    aktiv = !ende; sperren();
+    if (!ende) $("status").textContent = "Du bist dran.";
+  }, 650);
+}
+function pruefen() {
+  const l = gewinnlinie(brett);
+  if (!l && frei(brett).length) return false;
+  if (l) l.forEach(i => felder[i].classList.add("linie"));
+  if (l && brett[l[0]] === "X") {
+    $("status").textContent = "Drei in einer Reihe!";
+    const r = runde;
+    setTimeout(() => { if (r === runde) zeige("gewonnen"); }, 1300);
+    return true;
+  }
+  $("versuche").children[nr - 1].className = "weg";
+  const rest = daten.spiele - nr;
+  $("status").textContent = (l ? "Der Computer hat gewonnen." : "Unentschieden.") +
+    (rest ? ` Du hast noch ${rest === 1 ? "ein Spiel" : rest + " Spiele"}.` : " Das war dein letztes Spiel. Danke fürs Mitmachen!");
+  const b = el("button", { className: "knopf haupt gross", textContent: rest ? "Nächstes Spiel" : "Beenden" });
+  b.addEventListener("click", rest ? neuesSpiel : heim);
+  $("fuss-spiel").replaceChildren(b);
+  return true;
+}
+
+/* ---------- Los eintragen ---------- */
+const losnr = n => String(n).padStart(4, "0");
+$("f-los").addEventListener("submit", ev => {
+  ev.preventDefault();
+  laden();
+  const name = $("e-name").value.trim(), mail = $("e-mail").value.trim();
+  const fehler = (t, feld) => { $("e-fehler").textContent = t; $("e-fehler").hidden = false; if (feld) $(feld).focus(); };
+  if (geschlossen()) return fehler("Das Gewinnspiel ist inzwischen beendet.");
+  if (!name) return fehler("Bitte gib deinen Namen ein.", "e-name");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return fehler("Bitte prüfe die E-Mail-Adresse.", "e-mail");
+  if (!$("e-ok").checked) return fehler("Bitte bestätige die Teilnahmebedingungen.", "e-ok");
+  if (daten.lose.some(l => l.mail.toLowerCase() === mail.toLowerCase())) return fehler("Für diese E-Mail-Adresse ist schon ein Los im Topf.", "e-mail");
+  const los = { nr: daten.naechste++, name, mail, zeit: new Date().toISOString() };
+  daten.lose.push(los);
+  if (!speichern()) {
+    daten.lose.pop(); daten.naechste--;
+    return fehler("Das Los konnte nicht gespeichert werden. Bitte wende dich an das Team.");
+  }
+  $("f-los").reset(); $("e-fehler").hidden = true;
+  $("fertig-name").textContent = `Viel Glück, ${name}!`;
+  $("fertig-nr").textContent = losnr(los.nr);
+  $("fertig-text").textContent = (daten.ende ? `Ausgelost wird nach dem ${datum(daten.ende)}. ` : "") + "Wenn du gewinnst, melden wir uns per E-Mail.";
+  zeige("fertig");
+});
+
+/* ---------- Dialoge ---------- */
+let antwort = null;
+// pruefer: bekommt die PIN-Eingabe und liefert einen Fehlertext oder nichts.
+function frage(titel, text, ja, pruefer) {
+  $("d-frage-t").textContent = titel; $("d-frage-p").textContent = text; $("d-ja").textContent = ja;
+  $("d-pin").hidden = !pruefer; $("d-pin").value = ""; $("d-fehler").hidden = true;
+  $("d-frage").showModal();
+  return new Promise(ok => { antwort = { ok, pruefer }; });
+}
+$("f-frage").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const f = antwort.pruefer && antwort.pruefer($("d-pin").value);
+  if (f) { $("d-fehler").textContent = f; $("d-fehler").hidden = false; $("d-pin").select(); return; }
+  antwort.ok(true); $("d-frage").close();
+});
+$("d-frage").addEventListener("close", () => antwort && antwort.ok(false));
+document.querySelectorAll("[data-zu]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+document.querySelectorAll("[data-heim]").forEach(b => b.addEventListener("click", heim));
+document.querySelectorAll("[data-bedingungen]").forEach(b => b.addEventListener("click", () => {
+  const werte = { Veranstalter: daten.veranstalter || "(noch nicht eingetragen)", Ende: datum(daten.ende) || "(noch offen)", Preise: gueltigePreise().map(p => `${p.anzahl} × ${p.name}`).join(", ") || "(noch offen)" };
+  $("bedingungen").textContent = daten.text.replace(/\{(Veranstalter|Ende|Preise)\}/g, (_, k) => werte[k]);
+  $("d-text").showModal();
+}));
+
+/* ---------- Verwaltung ---------- */
+async function pinSetzen() {
+  let neu;
+  const ok = await frage("PIN festlegen", "Mindestens 4 Ziffern. Sie hält Neugierige von der Verwaltung fern. Bitte notieren, sie lässt sich nicht zurücksetzen.", "Speichern",
+    p => /^\d{4,}$/.test(p) ? void (neu = p) : "Bitte mindestens 4 Ziffern eingeben.");
+  if (ok) { daten.pin = neu; speichern(); }
+  return ok;
+}
+$("b-admin").addEventListener("click", async () => {
+  laden();
+  const ok = daten.pin ? await frage("Verwaltung", "Bitte PIN eingeben.", "Öffnen", p => p === daten.pin ? "" : "Die PIN stimmt nicht.") : await pinSetzen();
+  if (!ok) return;
+  navigator.storage?.persist?.().catch(() => {});
+  adminZeigen(); zeige("admin");
+});
+$("b-pin").addEventListener("click", pinSetzen);
+
+function adminZeigen() {
+  for (const k of ["titel", "veranstalter", "ende", "spiele", "stufe", "text"]) $("s-" + k).value = daten[k];
+  preiseZeigen(); topfZeigen(); chanceZeigen();
+}
+for (const k of ["titel", "veranstalter", "ende", "spiele", "stufe", "text"]) $("s-" + k).addEventListener("input", ev => {
+  daten[k] = k === "spiele" ? Number(ev.target.value) : ev.target.value;
+  speichern(); chanceZeigen(); ziehungZeigen();
+});
+function chanceZeigen() {
+  const p = siegchance(daten.stufe), proz = x => Math.round(x * 100) + " %", runde = 1 - (1 - p) ** daten.spiele;
+  $("chance").textContent = daten.spiele === 1 ? `Wer perfekt spielt, gewinnt mit ${proz(p)} Wahrscheinlichkeit ein Los.`
+    : `Wer perfekt spielt, gewinnt ein einzelnes Spiel zu ${proz(p)} und in ${daten.spiele} Spielen zu ${proz(runde)} ein Los. Alle anderen liegen darunter.`;
+}
+
+const gezogen = id => daten.gewinne.filter(g => g.preis === id && !g.verfallen).length;
+function preiseZeigen() {
+  $("preis-edit").replaceChildren(...daten.preise.map(p => {
+    const name = el("input", { value: p.name, maxLength: 100 }), anzahl = el("input", { type: "number", min: 1, max: 999, value: p.anzahl });
+    name.addEventListener("input", () => { p.name = name.value; speichern(); ziehungZeigen(); });
+    anzahl.addEventListener("change", () => {
+      p.anzahl = Math.min(999, Math.max(1, gezogen(p.id), Math.floor(Number(anzahl.value)) || 1));
+      anzahl.value = p.anzahl; speichern(); ziehungZeigen();
+    });
+    const weg = el("button", { className: "text", textContent: "Entfernen", disabled: daten.gewinne.some(g => g.preis === p.id), ariaLabel: `Preis ${p.name} entfernen` });
+    weg.addEventListener("click", () => { daten.preise = daten.preise.filter(q => q !== p); speichern(); preiseZeigen(); });
+    return el("div", { className: "preiszeile" }, el("label", { className: "zeile" }, "Preis", name), el("label", { className: "zeile" }, "Anzahl", anzahl), weg);
+  }));
+  ziehungZeigen();
+}
+$("b-preis").addEventListener("click", () => {
+  daten.preise.push({ id: Date.now().toString(36) + zufall(1e6), name: "", anzahl: 1 });
+  speichern(); preiseZeigen();
+  $("preis-edit").lastChild.querySelector("input").focus();
+});
+
+function tabelle(kopf, zeilen) {
+  return el("table", {}, el("thead", {}, el("tr", {}, ...kopf.map(t => el("th", { textContent: t })))),
+    el("tbody", {}, ...zeilen.map(z => el("tr", {}, ...z.map(t => el("td", {}, t))))));
+}
+function topfZeigen() {
+  const n = daten.lose.length;
+  $("topf-titel").textContent = n === 1 ? "1 Los im Topf" : `${n} Lose im Topf`;
+  $("b-csv").disabled = !n; $("b-leeren").hidden = !n && !daten.gewinne.length;
+  $("topf").replaceChildren(n ? tabelle(["Los", "Name", "E-Mail", ""], daten.lose.map(l => {
+    const b = el("button", { className: "text", textContent: "Löschen", ariaLabel: `Los ${losnr(l.nr)} löschen` });
+    b.addEventListener("click", async () => {
+      const g = daten.gewinne.some(g => g.los === l.nr && !g.verfallen);
+      if (!await frage(`Los ${losnr(l.nr)} löschen?`, `${l.name} nimmt dann nicht mehr teil.` + (g ? " Der gezogene Preis wird wieder frei." : ""), "Los löschen")) return;
+      daten.lose = daten.lose.filter(x => x.nr !== l.nr); daten.gewinne = daten.gewinne.filter(x => x.los !== l.nr);
+      speichern(); preiseZeigen(); topfZeigen();
+    });
+    return [losnr(l.nr), l.name, l.mail, b];
+  })) : el("p", { className: "leise", textContent: "Noch keine Lose. Sie erscheinen hier, sobald jemand gewinnt und sich einträgt." }));
+  ziehungZeigen();
+}
+
+/* ---------- Auslosung ---------- */
+// Jedes Los gewinnt höchstens einmal; auch verfallene Gewinne kommen nicht zurück in den Topf.
+const kandidaten = () => daten.lose.filter(l => !daten.gewinne.some(g => g.los === l.nr));
+const offen = () => gueltigePreise().flatMap(p => Array(Math.max(0, p.anzahl - gezogen(p.id))).fill(p.id));
+function losen(preis) {
+  const k = kandidaten();
+  if (k.length) daten.gewinne.push({ preis, los: waehle(k).nr, zeit: new Date().toISOString() });
+}
+async function darfLosen() {
+  if (daten.gewinne.length || vorbei()) return true;
+  return frage("Jetzt schon auslosen?", (daten.ende ? `Mitmachen ist noch bis ${datum(daten.ende)} möglich. ` : "") + "Mit der ersten Ziehung endet die Teilnahme.", "Auslosen");
+}
+async function auslosen(preise) {
+  if (!await darfLosen()) return;
+  preise.forEach(losen); speichern(); preiseZeigen(); topfZeigen();
+}
+$("b-alle").addEventListener("click", () => auslosen(offen()));
+function ziehungZeigen() {
+  const o = offen(), k = kandidaten().length, zeilen = [];
+  for (const p of gueltigePreise()) {
+    for (const g of daten.gewinne.filter(g => g.preis === p.id && !g.verfallen)) {
+      const l = daten.lose.find(l => l.nr === g.los);
+      const b = el("button", { className: "text", textContent: "Neu ziehen", disabled: !k });
+      b.addEventListener("click", async () => {
+        if (!await frage("Diesen Preis neu ziehen?", `${l.name} verliert den Gewinn und nimmt nicht mehr an der Auslosung teil.`, "Neu ziehen")) return;
+        g.verfallen = true; losen(p.id); speichern(); preiseZeigen(); topfZeigen();
+      });
+      zeilen.push([p.name, el("span", {}, el("strong", { textContent: l.name }), el("br"), `Los ${losnr(l.nr)}, ${l.mail}`), b]);
+    }
+    const rest = p.anzahl - gezogen(p.id);
+    if (rest > 0) {
+      const b = el("button", { className: "text", textContent: "Auslosen", disabled: !k, ariaLabel: `${p.name} auslosen` });
+      b.addEventListener("click", () => auslosen([p.id]));
+      zeilen.push([p.name, el("span", { className: "leise", textContent: rest === 1 ? "noch offen" : `noch ${rest} offen` }), b]);
+    }
+  }
+  $("b-alle").disabled = !o.length || !k;
+  $("ziehung-info").textContent = !gueltigePreise().length ? "Lege zuerst unten die Preise an."
+    : !daten.lose.length ? "Sobald Lose im Topf sind, kannst du hier ziehen."
+    : !o.length ? "Alle Preise sind vergeben."
+    : k < o.length ? `Achtung: Für ${o.length} offene Preise ${k === 1 ? "ist nur noch 1 Los" : `sind nur noch ${k} Lose`} übrig.` : k === 1 ? "1 Los nimmt an der Ziehung teil." : `${k} Lose nehmen an der Ziehung teil.`;
+  $("ziehung").replaceChildren(...(zeilen.length ? [tabelle(["Preis", "Gewonnen von", ""], zeilen)] : []));
+}
+
+/* ---------- Export und Löschen ---------- */
+function csvText() {
+  // Führendes Hochkomma verhindert, dass Tabellenprogramme Eingaben als Formel ausführen.
+  const z = v => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const zeilen = daten.lose.map(l => {
+    const g = daten.gewinne.find(g => g.los === l.nr), p = g && daten.preise.find(p => p.id === g.preis);
+    return [losnr(l.nr), l.name, l.mail, new Date(l.zeit).toLocaleString("de-DE"), p ? p.name + (g.verfallen ? " (verfallen)" : "") : ""];
+  });
+  return "\ufeff" + [["Los", "Name", "E-Mail", "Eingetragen", "Preis"], ...zeilen].map(r => r.map(z).join(";")).join("\r\n");
+}
+$("b-csv").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([csvText()], { type: "text/csv;charset=utf-8" }));
+  const a = el("a", { href: url, download: "gewinnspiel-lose.csv" });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+$("b-leeren").addEventListener("click", async () => {
+  if (!await frage("Alles löschen?", `${daten.lose.length} Lose und alle gezogenen Gewinne werden endgültig gelöscht. Preise und Einstellungen bleiben.`, "Endgültig löschen")) return;
+  Object.assign(daten, { lose: [], gewinne: [], naechste: 1 }); speichern(); preiseZeigen(); topfZeigen();
+});
+
+/* ---------- Start ---------- */
+$("b-start").addEventListener("click", () => { laden(); geschlossen() ? heim() : neueRunde(); });
+// Ohne Eingabe zurück zum Start, damit niemand fremde Angaben oder die offene Verwaltung vorfindet.
+let ruhe;
+function wach() {
+  clearTimeout(ruhe);
+  ruhe = setTimeout(() => {
+    document.querySelectorAll("dialog[open]").forEach(d => d.close());
+    heim();
+  }, ansicht === "admin" ? 300000 : 90000);
+}
+["pointerdown", "keydown", "input", "scroll"].forEach(t => addEventListener(t, wach, { passive: true }));
+// Zweiter Tab: Stand übernehmen, statt ihn später zu überschreiben.
+addEventListener("storage", ev => {
+  if (ev.key !== SCHLUESSEL && ev.key !== null) return;
+  if (ansicht === "start") heim(); else if (ansicht === "admin") { laden(); adminZeigen(); }
+});
+heim(); wach();
+</script>
+</body>
+</html>
